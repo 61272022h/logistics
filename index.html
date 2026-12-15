@@ -100,6 +100,24 @@
       animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    .hidden { display: none !important; }
+    #speech-stop[hidden] { display: none !important; }
+    #audio-dialog { width: min(92vw, 420px); max-height: 90vh; max-height: 90dvh; overflow-y: auto; color: var(--ink); }
+    #audio-dialog::backdrop { background: #13223899; }
+    #briefing-modal > div, #cheatsheet-modal > div { max-height: 90vh; max-height: 90dvh; overflow-y: auto; }
+    #admin-modal > div { max-height: 92vh; max-height: 92dvh; min-height: 0; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+    @media (max-width: 639px) {
+      #main-header { position: static; }
+      #main-header > div { justify-content: center; }
+      #options-grid button { min-height: 48px; }
+      #admin-modal > div { border-radius: 16px; }
+      #admin-modal > div > div:first-child { flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+
     @keyframes stampSlam {
       0% { opacity: 0; transform: scale(2.2) rotate(-18deg); }
       65% { opacity: 1; transform: scale(0.94) rotate(4deg); }
@@ -175,6 +193,7 @@
         <button id="btn-sound" onclick="toggleSound()" class="neo-btn-sm w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-amber-50 flex items-center justify-center text-xs sm:text-sm cursor-pointer" title="切換音效">
           🔊
         </button>
+        <button type="button" onclick="openAudioSettings()" class="neo-btn-sm bg-[#FFE600] px-2.5 py-1.5 rounded-full text-xs font-black" aria-label="配樂與音量設定">🎵 配樂</button>
 
         <button onclick="toggleHeader(true)" class="neo-btn-sm bg-[#132238] hover:bg-slate-800 text-white px-2.5 py-1.5 rounded-full text-xs font-black flex items-center gap-1 cursor-pointer" title="收起頂部橫幅，讓舞台更寬敞">
           <span>▲</span>
@@ -195,6 +214,7 @@
     <button id="btn-sound-mini" onclick="toggleSound()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-amber-100 text-xs border-2 border-[#132238] flex items-center justify-center cursor-pointer" title="切換音效">
       🔊
     </button>
+    <button type="button" onclick="openAudioSettings()" class="w-7 h-7 rounded-full bg-[#FFE600] border-2 border-[#132238] text-xs" aria-label="配樂與音量設定">🎵</button>
     <button onclick="openAdminModal()" class="px-2 py-1 rounded-full bg-[#FFE600] hover:bg-amber-300 text-[#132238] text-xs font-black border-2 border-[#132238] cursor-pointer" title="管理者後台">
       ⚙️ 後台
     </button>
@@ -264,6 +284,7 @@
               載入中...
             </p>
           </div>
+          <button type="button" class="neo-btn-sm bg-[#FFE600] text-[#132238] px-3 py-1.5 rounded-xl text-xs font-black mt-2" onclick="readCurrentAloud('story')">🔈 朗讀夥伴說明</button>
         </div>
 
         <!-- 一句話記憶秘訣 -->
@@ -335,6 +356,7 @@
         </div>
 
         <h2 id="item-name" class="text-xl sm:text-2xl font-black text-[#132238] mb-2">國產洗選雞蛋</h2>
+        <button type="button" onclick="readCurrentAloud('question')" class="neo-btn-sm bg-[#FFE600] text-[#132238] px-3 py-1.5 rounded-xl text-xs font-black mb-2">🔈 朗讀題目</button>
         <div class="bg-[#F4F9FD] border-2 border-[#132238] rounded-2xl py-2 px-4 inline-block max-w-lg">
           <p id="item-clue" class="text-xs sm:text-sm font-bold text-[#132238] leading-relaxed">
             線索：蛋殼上印有溯源噴印碼，掃描可查詢牧場來源！
@@ -389,6 +411,7 @@
             <div>
               <div id="feedback-title" class="font-black text-sm sm:text-base mb-0.5"></div>
               <p id="feedback-desc" class="text-xs sm:text-sm font-bold leading-relaxed"></p>
+              <button type="button" onclick="readCurrentAloud('feedback')" class="neo-btn-sm bg-white text-[#132238] px-3 py-1.5 rounded-xl text-xs font-black mt-2">🔈 朗讀解說</button>
             </div>
           </div>
           <button id="btn-next" onclick="nextQuestion()" class="shrink-0 px-5 py-2.5 rounded-xl neo-btn font-black text-sm text-white cursor-pointer">
@@ -458,10 +481,30 @@
         <button id="btn-next-station" onclick="goNextStation()" class="hidden px-7 py-3 rounded-2xl neo-btn bg-[#FF6B00] hover:bg-[#ff7b1c] text-white font-black text-sm cursor-pointer">
           前往下一關 ➔
         </button>
+        <a id="passport-link" class="px-6 py-3 rounded-2xl neo-btn bg-[#FF6B00] text-white font-black text-sm" href="https://61272022h.github.io/guided-tour/?station=3&amp;event=done">回到集章護照 ➔</a>
       </div>
     </section>
 
   </main>
+
+  <button id="speech-stop" type="button" hidden onclick="stopSpeech()" class="fixed bottom-4 right-4 z-50 neo-btn-sm rounded-xl bg-[#FFE600] text-[#132238] px-4 py-2 font-black">■ 停止朗讀</button>
+  <dialog id="audio-dialog" class="neo-card rounded-3xl p-5" aria-labelledby="audio-title">
+    <h2 id="audio-title" class="text-xl font-black mb-3">🎵 聲音設定</h2>
+    <div class="space-y-4 font-bold text-sm">
+      <label class="flex items-center justify-between gap-3">背景配樂 <input id="music-enabled" type="checkbox" class="w-5 h-5 accent-orange-500"></label>
+      <label class="flex items-center justify-between gap-3">遊戲音效 <input id="effects-enabled" type="checkbox" checked class="w-5 h-5 accent-orange-500"></label>
+      <label class="flex items-center justify-between gap-3">自動朗讀說明 <input id="speech-enabled" type="checkbox" class="w-5 h-5 accent-orange-500"></label>
+      <label class="block">語音速度 <input id="speech-rate" type="range" min="0.7" max="1.3" step="0.1" value="1" class="w-full accent-orange-500"></label>
+      <label class="block">語音音量 <input id="speech-volume" type="range" min="0" max="100" value="85" class="w-full accent-orange-500"></label>
+      <p id="speech-status" class="text-xs text-slate-600" role="status">使用裝置提供的中文語音。</p>
+      <button type="button" onclick="speakText('你好，這裡是三章一Q神探團。準備好一起探索食材了嗎？')" class="neo-btn-sm bg-white w-full rounded-xl py-2 font-black">🔈 試聽語音</button>
+      <label class="block">配樂音量 <input id="music-volume" type="range" min="0" max="100" value="35" class="w-full accent-orange-500"></label>
+      <label class="block">音效音量 <input id="effects-volume" type="range" min="0" max="100" value="70" class="w-full accent-orange-500"></label>
+      <p class="text-xs text-slate-600">配樂會在你開啟後播放，切換分頁時自動暫停。</p>
+      <button type="button" onclick="previewGameSound()" class="neo-btn-sm bg-[#FFE600] w-full rounded-xl py-2 font-black">🔉 試聽音效</button>
+      <button type="button" onclick="document.getElementById('audio-dialog').close()" class="neo-btn bg-[#FF6B00] text-white w-full rounded-xl py-2.5 font-black">完成</button>
+    </div>
+  </dialog>
 
   <!-- ==================== 任務簡報彈窗 ==================== -->
   <div id="briefing-modal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
@@ -507,6 +550,7 @@
         </div>
       </div>
 
+      <button type="button" onclick="readModalAloud('briefing-modal')" class="neo-btn-sm rounded-xl bg-[#FFE600] px-4 py-2 font-black mb-3">🔈 朗讀簡報</button>
       <button onclick="toggleBriefingModal(false)" class="w-full py-3.5 px-6 rounded-2xl neo-btn bg-[#FF6B00] hover:bg-[#ff7b1c] text-white font-black text-base sm:text-lg cursor-pointer">
         我準備好了，開始闖關！ 🚀
       </button>
@@ -543,6 +587,7 @@
         </div>
       </div>
 
+      <button type="button" onclick="readModalAloud('cheatsheet-modal')" class="neo-btn-sm rounded-xl bg-[#FFE600] px-4 py-2 font-black mb-3">🔈 朗讀小抄</button>
       <button onclick="toggleCheatSheet(false)" class="w-full py-3.5 rounded-2xl neo-btn bg-[#FF6B00] hover:bg-[#ff7b1c] text-white font-black text-base cursor-pointer">
         懂了！繼續鑑定 ➔
       </button>
@@ -1127,18 +1172,30 @@
     let soundEnabled = true;
 
     const urlParams = new URLSearchParams(window.location.search);
-    const playerName = urlParams.get('player') || localStorage.getItem('3q_player_name') || '';
+    let savedPlayer = '';
+    try { savedPlayer = localStorage.getItem('3q_player_name') || ''; } catch (_) {}
+    const playerName = (urlParams.get('player') || savedPlayer).slice(0, 24);
     const nextUrl = urlParams.get('next') || '';
+
+    function safeNextUrl() {
+      if (!nextUrl) return '';
+      try {
+        const target = new URL(nextUrl, location.href);
+        if (target.protocol === 'https:' || (target.protocol === 'http:' && target.origin === location.origin)) return target.href;
+      } catch (_) {}
+      return '';
+    }
 
     window.addEventListener('DOMContentLoaded', () => {
       loadAppConfig();
       refreshAllVisualSlots();
+      initAudioSettings();
 
       if (playerName) {
         document.getElementById('player-greeting-text').textContent = `歡迎 ${playerName} 神探！先認識 4 位廚房夥伴吧！`;
         document.getElementById('player-greeting').classList.remove('hidden');
       }
-      if (nextUrl) {
+      if (safeNextUrl()) {
         document.getElementById('btn-next-station').classList.remove('hidden');
       }
       renderNpcStory(0, false);
@@ -1151,17 +1208,200 @@
      */
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
+    let musicEnabled = false;
+    let musicVolume = 35;
+    let effectsVolume = 70;
+    let speechEnabled = false;
+    let speechRate = 1;
+    let speechVolume = 0.85;
+    let activeSpeech = null;
+    let questionSpeechPlaying = false;
+
+    function stopSpeech() {
+      activeSpeech = null;
+      questionSpeechPlaying = false;
+      document.getElementById('speech-stop').hidden = true;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function speakText(text, pauseQuestion = false) {
+      const status = document.getElementById('speech-status');
+      if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+        status.textContent = '此瀏覽器不支援語音朗讀，請改用支援語音的瀏覽器。';
+        return;
+      }
+      stopSpeech();
+      const utterance = new SpeechSynthesisUtterance(String(text).replace(/[✅⏰🏆💡]/gu, ''));
+      const voices = window.speechSynthesis.getVoices();
+      const voice = voices.find(v => /^(zh-TW|cmn-TW)$/i.test(v.lang)) || voices.find(v => /^(zh|cmn)/i.test(v.lang));
+      utterance.lang = 'zh-TW';
+      if (voice) utterance.voice = voice;
+      utterance.rate = speechRate;
+      utterance.volume = speechVolume;
+      utterance.onstart = () => {
+        if (activeSpeech !== utterance) return;
+        questionSpeechPlaying = pauseQuestion;
+        document.getElementById('speech-stop').hidden = false;
+        status.textContent = '正在朗讀';
+      };
+      utterance.onend = () => { if (activeSpeech === utterance) { stopSpeech(); status.textContent = '朗讀完畢'; } };
+      utterance.onerror = () => { if (activeSpeech === utterance) { stopSpeech(); status.textContent = '無法播放語音，請確認裝置的中文語音設定。'; } };
+      activeSpeech = utterance;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function readCurrentAloud(kind) {
+      let text = '';
+      if (kind === 'story') text = NPC_STORY[npcIndex].dialogue + '。' + NPC_STORY[npcIndex].keyPoint;
+      if (kind === 'question' && currentQuestions[currentIndex]) {
+        const q = currentQuestions[currentIndex];
+        text = q.name + '。線索：' + q.clue;
+      }
+      if (kind === 'feedback') text = document.getElementById('feedback-desc').textContent;
+      if (text) speakText(text, kind === 'question' && !isAnswered);
+    }
+
+    function readModalAloud(id) {
+      const modal = document.getElementById(id).cloneNode(true);
+      modal.querySelectorAll('button, [data-badge-slot]').forEach(el => el.remove());
+      speakText(modal.textContent.replace(/\s+/g, ' ').trim());
+    }
+
+    function saveSpeechSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('3q_audio_settings') || '{}');
+        localStorage.setItem('3q_audio_settings', JSON.stringify({...saved, music:musicEnabled, effects:soundEnabled, musicVolume, effectsVolume, speechEnabled, speechRate, speechVolume}));
+      } catch (_) {}
+    }
+    let musicGain = null;
+    let musicTimer = null;
+    let musicStep = 0;
+    let nextMusicTime = 0;
+    const musicVoices = new Set();
+    const melody = [60,64,67,72,67,64,62,67, 59,62,67,71,67,62,60,64, 57,60,64,69,64,60,62,65, 55,59,62,67,62,59,62,67];
+    const bass = [48,43,45,43];
+
+    function getAudioContext() {
+      if (!AudioCtx) return null;
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+        musicGain = audioCtx.createGain();
+        musicGain.gain.value = musicVolume / 100 * 0.16;
+        musicGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function scheduleMusicNote(note, when, duration, wave, volume) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.frequency.value = 440 * Math.pow(2, (note - 69) / 12);
+      gain.gain.setValueAtTime(0.001, when);
+      gain.gain.exponentialRampToValueAtTime(volume, when + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, when + duration);
+      osc.connect(gain); gain.connect(musicGain);
+      musicVoices.add(osc);
+      osc.onended = () => { musicVoices.delete(osc); osc.disconnect(); gain.disconnect(); };
+      osc.start(when); osc.stop(when + duration + 0.01);
+    }
+
+    function queueMusic() {
+      if (!audioCtx || audioCtx.state !== 'running' || !musicEnabled || document.hidden) return;
+      if (nextMusicTime < audioCtx.currentTime) nextMusicTime = audioCtx.currentTime + 0.04;
+      while (nextMusicTime < audioCtx.currentTime + 0.22) {
+        scheduleMusicNote(melody[musicStep % melody.length], nextMusicTime, 0.24, 'sine', 0.22);
+        if (musicStep % 4 === 0) scheduleMusicNote(bass[Math.floor(musicStep / 8) % 4], nextMusicTime, 0.42, 'triangle', 0.15);
+        musicStep = (musicStep + 1) % melody.length;
+        nextMusicTime += 0.27;
+      }
+    }
+
+    function syncMusic() {
+      clearInterval(musicTimer); musicTimer = null;
+      for (const voice of musicVoices) { try { voice.stop(); } catch (_) {} }
+      musicVoices.clear();
+      if (!musicEnabled || document.hidden) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        nextMusicTime = ctx.currentTime + 0.06;
+        queueMusic();
+        musicTimer = setInterval(queueMusic, 100);
+      } catch (_) {}
+    }
+
+    function openAudioSettings() {
+      document.getElementById('audio-dialog').showModal();
+      updatePauseState();
+    }
+
+    function previewGameSound() {
+      if (soundEnabled) playTone('correct');
+      else document.getElementById('effects-enabled').focus();
+    }
+
+    function initAudioSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('3q_audio_settings') || '{}');
+        musicEnabled = saved.music === true;
+        soundEnabled = saved.effects !== false;
+        if (Number.isFinite(saved.musicVolume)) musicVolume = Math.max(0, Math.min(100, saved.musicVolume));
+        if (Number.isFinite(saved.effectsVolume)) effectsVolume = Math.max(0, Math.min(100, saved.effectsVolume));
+        speechEnabled = saved.speechEnabled === true;
+        if (Number.isFinite(saved.speechRate)) speechRate = Math.max(0.7, Math.min(1.3, saved.speechRate));
+        if (Number.isFinite(saved.speechVolume)) speechVolume = Math.max(0, Math.min(1, saved.speechVolume));
+      } catch (_) {}
+      const music = document.getElementById('music-enabled');
+      const effects = document.getElementById('effects-enabled');
+      const mv = document.getElementById('music-volume');
+      const ev = document.getElementById('effects-volume');
+      const speech = document.getElementById('speech-enabled');
+      const rate = document.getElementById('speech-rate');
+      const volume = document.getElementById('speech-volume');
+      speech.checked = speechEnabled; rate.value = speechRate; volume.value = speechVolume * 100;
+      speech.addEventListener('change', () => { speechEnabled = speech.checked; if (!speechEnabled) stopSpeech(); saveSpeechSettings(); });
+      rate.addEventListener('input', () => { speechRate = Number(rate.value); saveSpeechSettings(); });
+      volume.addEventListener('input', () => { speechVolume = Number(volume.value) / 100; saveSpeechSettings(); });
+      if (!('speechSynthesis' in window)) {
+        speech.disabled = true;
+        document.getElementById('speech-status').textContent = '此瀏覽器不支援語音朗讀。';
+      }
+      music.checked = musicEnabled; effects.checked = soundEnabled; mv.value = musicVolume; ev.value = effectsVolume;
+      const apply = () => {
+        musicEnabled = music.checked; soundEnabled = effects.checked;
+        musicVolume = Number(mv.value); effectsVolume = Number(ev.value);
+        if (musicGain) musicGain.gain.value = musicVolume / 100 * 0.16;
+        updateSoundButtons();
+        saveSpeechSettings();
+      };
+      music.addEventListener('change', () => { apply(); syncMusic(); });
+      effects.addEventListener('change', apply);
+      mv.addEventListener('input', apply); ev.addEventListener('input', apply);
+      document.getElementById('audio-dialog').addEventListener('close', updatePauseState);
+      updateSoundButtons();
+      // Browsers require a user gesture before playing audio.
+      const resumeAudio = () => {
+        if (musicEnabled && (!musicTimer || audioCtx?.state !== 'running')) syncMusic();
+      };
+      document.addEventListener('pointerdown', resumeAudio);
+      document.addEventListener('keydown', resumeAudio);
+    }
 
     function playTone(type) {
       if (!soundEnabled) return;
       try {
-        if (!audioCtx) audioCtx = new AudioCtx();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!getAudioContext()) return;
 
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        const effectGain = audioCtx.createGain();
+        effectGain.gain.value = effectsVolume / 100;
+        gain.connect(effectGain);
+        effectGain.connect(audioCtx.destination);
+        osc.onended = () => { osc.disconnect(); gain.disconnect(); effectGain.disconnect(); };
 
         const now = audioCtx.currentTime;
         if (type === 'blip') {
@@ -1212,21 +1452,42 @@
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
-      const icon = soundEnabled ? '🔊' : '🔇';
-      document.getElementById('btn-sound').textContent = icon;
-      document.getElementById('btn-sound-mini').textContent = icon;
+      document.getElementById('effects-enabled').checked = soundEnabled;
+      updateSoundButtons();
+      saveSpeechSettings();
+      if (soundEnabled) playTone('blip');
     }
+
+    function updateSoundButtons() {
+      const icon = soundEnabled ? '🔊' : '🔇';
+      for (const id of ['btn-sound', 'btn-sound-mini']) {
+        const button = document.getElementById(id);
+        button.textContent = icon;
+        button.setAttribute('aria-pressed', String(soundEnabled));
+        button.setAttribute('aria-label', soundEnabled ? '關閉遊戲音效' : '開啟遊戲音效');
+      }
+    }
+
+    function updatePauseState() {
+      isPaused = document.hidden || ['briefing-modal', 'cheatsheet-modal', 'admin-modal'].some(id => !document.getElementById(id).classList.contains('hidden')) || document.getElementById('audio-dialog').open;
+    }
+
+    document.addEventListener('visibilitychange', () => { updatePauseState(); syncMusic(); if (document.hidden) stopSpeech(); });
 
     function toggleBriefingModal(show) {
       const modal = document.getElementById('briefing-modal');
-      isPaused = show;
       modal.classList.toggle('hidden', !show);
+      stopSpeech();
+      if (show && speechEnabled) readModalAloud('briefing-modal');
+      updatePauseState();
     }
 
     function toggleCheatSheet(show) {
       const modal = document.getElementById('cheatsheet-modal');
-      isPaused = show;
       modal.classList.toggle('hidden', !show);
+      stopSpeech();
+      if (show && speechEnabled) readModalAloud('cheatsheet-modal');
+      updatePauseState();
     }
 
     /**
@@ -1258,6 +1519,8 @@
     function renderNpcStory(idx, withSound = true) {
       npcIndex = idx;
       const npc = NPC_STORY[idx];
+      stopSpeech();
+      if (speechEnabled && withSound) speakText(npc.dialogue + '。' + npc.keyPoint);
       renderNpcPillBar();
 
       const stage = document.getElementById('npc-stage');
@@ -1292,7 +1555,7 @@
       typewriterTimer = setInterval(() => {
         if (charIdx < npc.dialogue.length) {
           dialogueEl.textContent += npc.dialogue[charIdx];
-          if (withSound && charIdx % 3 === 0) playTone('blip');
+          if (withSound && !speechEnabled && charIdx % 3 === 0) playTone('blip');
           charIdx++;
         } else {
           clearInterval(typewriterTimer);
@@ -1329,11 +1592,13 @@
 
     function restartStory() {
       clearInterval(countdownInterval);
+      stampedNpcs.clear();
       switchScreen('screen-story');
       renderNpcStory(0, true);
     }
 
     function switchScreen(screenId) {
+      stopSpeech();
       ['screen-story', 'screen-game', 'screen-end'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
@@ -1365,7 +1630,7 @@
 
     function renderQuestion() {
       isAnswered = false;
-      isPaused = false;
+      updatePauseState();
       timeLeft = appConfig.timeLimit;
 
       const total = currentQuestions.length;
@@ -1388,6 +1653,7 @@
       document.getElementById('item-media-box').innerHTML = renderMediaHTML(q.media);
       document.getElementById('item-name').textContent = q.name;
       document.getElementById('item-clue').textContent = `線索：${q.clue}`;
+      if (speechEnabled) speakText(q.name + '。線索：' + q.clue, true);
 
       document.querySelectorAll('#options-grid button').forEach(btn => {
         btn.disabled = false;
@@ -1403,7 +1669,7 @@
       updateTimerUI();
 
       countdownInterval = setInterval(() => {
-        if (isPaused || isAnswered) return;
+        if (isPaused || isAnswered || questionSpeechPlaying) return;
         timeLeft = Math.max(0, timeLeft - 0.1);
         updateTimerUI();
 
@@ -1496,10 +1762,12 @@
       }
 
       feedbackDesc.textContent = q.explain || npcInfo.defaultExplain;
+      if (speechEnabled) speakText(feedbackTitle.textContent + '。' + feedbackDesc.textContent);
       btnNext.textContent = currentIndex === currentQuestions.length - 1 ? '領取神探證書 🏆' : '下一題 ➔';
     }
 
     function nextQuestion() {
+      if (!isAnswered) return;
       currentIndex++;
       if (currentIndex < currentQuestions.length) {
         renderQuestion();
@@ -1558,16 +1826,13 @@
     }
 
     function goNextStation() {
-      if (!nextUrl) return;
-      try {
-        const target = new URL(nextUrl, window.location.href);
-        target.searchParams.set('3q_score', score);
-        target.searchParams.set('3q_passed', '1');
-        if (playerName) target.searchParams.set('player', playerName);
-        window.location.href = target.toString();
-      } catch (e) {
-        window.location.href = nextUrl;
-      }
+      const url = safeNextUrl();
+      if (!url) return;
+      const target = new URL(url);
+      target.searchParams.set('3q_score', score);
+      target.searchParams.set('3q_passed', '1');
+      if (playerName) target.searchParams.set('player', playerName);
+      window.location.href = target.href;
     }
 
     /**
@@ -1578,8 +1843,9 @@
     let editingQuestionId = null;
 
     function openAdminModal() {
-      isPaused = true;
+      stopSpeech();
       document.getElementById('admin-modal').classList.remove('hidden');
+      updatePauseState();
       switchAdminTab('questions');
       renderAdminQuestionList();
       renderAdminMediaEditors();
@@ -1589,7 +1855,7 @@
 
     function closeAdminModal() {
       document.getElementById('admin-modal').classList.add('hidden');
-      isPaused = false;
+      updatePauseState();
       refreshAllVisualSlots();
       if (!document.getElementById('screen-story').classList.contains('hidden')) {
         renderNpcStory(npcIndex, false);
